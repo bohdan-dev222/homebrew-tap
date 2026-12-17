@@ -4,31 +4,35 @@ class RarOpener < Formula
   url "https://github.com/bohdan-dev222/rar-opener/archive/refs/tags/v1.0.0.tar.gz"
   sha256 "9ac9c992f66407aee10149c786a83b9f9ef4084404025a8c3e87d0835995cd88"
   license all_of: ["MIT", :cannot_represent]
-
-  bottle do
-    root_url "https://github.com/bohdan-dev222/homebrew-tap/releases/download/rar-opener-1.0.0"
-    sha256 cellar: :any_skip_relocation, arm64_sequoia: "f2b959d7e3532b13c0b62d17e0287947b8e7988b99c69d14b28ed8d5d9f251e6"
-    sha256 cellar: :any_skip_relocation, sequoia:       "6684fbc9e4dd4d702e35aafb5da44bed4ccf6605b605af6db4a09197c19482ec"
-  end
+  revision 1
 
   depends_on macos: :monterey
 
   def install
     system "make", "VERSION=#{version}"
     prefix.install "build/RarOpener.app"
-    bin.write_exec_script prefix/"RarOpener.app/Contents/MacOS/RarOpener"
-    mv bin/"RarOpener", bin/"rar-opener"
+    (bin/"rar-opener").write <<~SH
+      #!/bin/sh
+      app="#{var}/rar-opener/RarOpener.app"
+      [ -d "$app" ] || app="#{opt_prefix}/RarOpener.app"
+      exec "$app/Contents/MacOS/RarOpener" "$@"
+    SH
   end
 
+  # macOS remembers apps by their real path, and the one in the Cellar changes
+  # with every version. This copy stays in place, so upgrades need no new setup.
   post_install_steps do
-    run "rar-opener", args: ["register"], base: :bin
+    remove "rar-opener/RarOpener.app", base: :var, recursive: true
+    mkdir_p "rar-opener", base: :var
+    copy "RarOpener.app", "rar-opener/RarOpener.app", target_base: :var, recursive: true
   end
 
   def caveats
     <<~EOS
-      Double-click any .rar file in Finder to unpack it.
-      If another app opens it, run:
-        open "#{opt_prefix}/RarOpener.app"
+      To open .rar files with a double-click, run this once:
+        rar-opener register
+      If another app still opens them, run:
+        open "#{var}/rar-opener/RarOpener.app"
     EOS
   end
 
