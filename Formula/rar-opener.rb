@@ -6,6 +6,12 @@ class RarOpener < Formula
   license all_of: ["MIT", :cannot_represent]
   revision 1
 
+  bottle do
+    root_url "https://github.com/bohdan-dev222/homebrew-tap/releases/download/rar-opener-1.0.0_1"
+    sha256 cellar: :any_skip_relocation, arm64_sequoia: "a6908f4a4d511f84430f96aba78676b972e6067474c61a850d425c9671bfa925"
+    sha256 cellar: :any_skip_relocation, sequoia:       "d0ed30f1ac09303a71a85fa29257b075259bd4ce0b97ba437a29ba9e11b4fa5f"
+  end
+
   depends_on macos: :monterey
 
   def install
