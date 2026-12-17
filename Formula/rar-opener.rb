@@ -2,7 +2,7 @@ class RarOpener < Formula
   desc "Open .rar files like .zip: double-click and get a folder"
   homepage "https://github.com/bohdan-dev222/rar-opener"
   url "https://github.com/bohdan-dev222/rar-opener/archive/refs/tags/v1.0.0.tar.gz"
-  sha256 "9ac9c992f66407aee10149c786a83b9f9ef4084404025a8c3e87d0835995cd88"
+  sha256 "9496b696317ecd855e783db29005b5cd07763f713d720ac6a41d2601987fde83"
   license all_of: ["MIT", :cannot_represent]
   revision 1
 
