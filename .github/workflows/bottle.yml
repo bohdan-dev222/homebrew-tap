@@ -1,0 +1,60 @@
+# Builds bottles for a formula and adds them to it. Run after every formula version bump:
+#   gh workflow run bottle.yml -f formula=rar-opener
+name: bottle
+on:
+  workflow_dispatch:
+    inputs:
+      formula:
+        default: rar-opener
+        required: true
+permissions:
+  contents: write
+env:
+  FORMULA: ${{ inputs.formula }}
+  HOMEBREW_NO_AUTO_UPDATE: 1
+  GH_TOKEN: ${{ github.token }}
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - run: |
+          brew update
+          brew tap "$GITHUB_REPOSITORY_OWNER/tap"
+          brew install --build-bottle "$GITHUB_REPOSITORY_OWNER/tap/$FORMULA"
+          brew test "$GITHUB_REPOSITORY_OWNER/tap/$FORMULA"
+          version=$(brew list --versions "$FORMULA" | cut -d' ' -f2)
+          brew bottle --json --no-rebuild \
+            --root-url "https://github.com/$GITHUB_REPOSITORY/releases/download/$FORMULA-$version" \
+            "$GITHUB_REPOSITORY_OWNER/tap/$FORMULA"
+          echo "$version" > version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.os }}
+          path: |
+            *.bottle.*
+            version
+  publish:
+    needs: build
+    runs-on: macos-15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - run: |
+          brew update
+          brew tap "$GITHUB_REPOSITORY_OWNER/tap"
+          brew trust "$GITHUB_REPOSITORY_OWNER/tap"
+          tag="$FORMULA-$(cat version)"
+          mkdir out
+          # brew names local files "name--version", but downloads "name-version"
+          for f in *.bottle.tar.gz; do cp "$f" "out/${f/--/-}"; done
+          gh release create "$tag" -R "$GITHUB_REPOSITORY" --title "$tag" --notes "Bottles" out/* ||
+            gh release upload "$tag" -R "$GITHUB_REPOSITORY" --clobber out/*
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          brew bottle --merge --write *.bottle.json
+          cd "$(brew --repository "$GITHUB_REPOSITORY_OWNER/tap")"
+          git push "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" HEAD:main
