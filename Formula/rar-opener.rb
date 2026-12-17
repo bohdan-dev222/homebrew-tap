@@ -5,7 +5,6 @@ class RarOpener < Formula
   sha256 "9ac9c992f66407aee10149c786a83b9f9ef4084404025a8c3e87d0835995cd88"
   license all_of: ["MIT", :cannot_represent]
 
-  depends_on :macos
   depends_on macos: :monterey
 
   def install
